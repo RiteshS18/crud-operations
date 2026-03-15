@@ -1,119 +1,21 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Student CRUD</title>
+  <title>MongoDB Data</title>
 </head>
 <body>
+  <form>
+    Roll Number: <input type="text" name="rno"><br><br>
+    Name: <input type="text" name="name"><br><br>
+    Age: <input type="text" name="age"><br><br>
+    GPA: <input type="text" name="gpa"><br><br>
 
-  <h2>Student CRUD Application</h2>
-
-  Roll No: <input type="number" id="rno" /><br><br>
-  Name: <input type="text" id="name" /><br><br>
-  Age: <input type="number" id="age" /><br><br>
-  GPA: <input type="number" step="0.01" id="gpa" /><br><br>
-
-  <button onclick="addStudent()">Save</button>
-  <button onclick="updateStudent()">Update</button>
-  <button onclick="deleteStudent()">Delete</button>
-  <button onclick="searchStudent()">Search</button>
-  <button onclick="loadAll()">Show All</button>
-
-  <p id="message"></p>
-
-  <h3>Student List</h3>
-  <table border="1" cellpadding="5">
-    <thead>
-      <tr>
-        <th>Roll No</th>
-        <th>Name</th>
-        <th>Age</th>
-        <th>GPA</th>
-      </tr>
-    </thead>
-    <tbody id="table-body">
-      <tr><td colspan="4">Click "Show All" to load</td></tr>
-    </tbody>
-  </table>
-
-  <script>
-    const BASE = "http://localhost:8080"
-
-    function getInputs() {
-      return {
-        rno:  document.getElementById("rno").value.trim(),
-        name: document.getElementById("name").value.trim(),
-        age:  document.getElementById("age").value.trim(),
-        gpa:  document.getElementById("gpa").value.trim()
-      }
-    }
-
-    function showMsg(text) {
-      document.getElementById("message").textContent = text
-    }
-
-    function renderTable(students) {
-      const tbody = document.getElementById("table-body")
-      if (!students || students.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4">No students found</td></tr>'
-        return
-      }
-      tbody.innerHTML = students.map(s =>
-        `<tr><td>${s.rno}</td><td>${s.name}</td><td>${s.age}</td><td>${s.gpa}</td></tr>`
-      ).join("")
-    }
-
-    async function addStudent() {
-      const { rno, name, age, gpa } = getInputs()
-      if (!rno || !name || !age || !gpa) return showMsg("Fill all fields")
-      const res = await fetch(BASE + "/students", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rno, name, age, gpa })
-      })
-      const data = await res.json()
-      showMsg(data.message)
-      if (data.success) loadAll()
-    }
-
-    async function loadAll() {
-      const res = await fetch(BASE + "/students")
-      const data = await res.json()
-      renderTable(data.students)
-    }
-
-    async function searchStudent() {
-      const { rno } = getInputs()
-      if (!rno) return showMsg("Enter Roll No to search")
-      const res = await fetch(BASE + "/students/" + rno)
-      const data = await res.json()
-      if (data.success) renderTable([data.student])
-      else { showMsg(data.message); renderTable([]) }
-    }
-
-    async function updateStudent() {
-      const { rno, name, age, gpa } = getInputs()
-      if (!rno || !name || !age || !gpa) return showMsg("Fill all fields")
-      const res = await fetch(BASE + "/students/" + rno, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, age, gpa })
-      })
-      const data = await res.json()
-      showMsg(data.message)
-      if (data.success) loadAll()
-    }
-
-    async function deleteStudent() {
-      const { rno } = getInputs()
-      if (!rno) return showMsg("Enter Roll No to delete")
-      const res = await fetch(BASE + "/students/" + rno, { method: "DELETE" })
-      const data = await res.json()
-      showMsg(data.message)
-      if (data.success) loadAll()
-    }
-
-    loadAll()
-  </script>
+    <input formaction="http://localhost:8080/save" formmethod="post" type="submit" value="Save">
+    <input formaction="http://localhost:8080/show" formmethod="get" type="submit" value="Show">
+    <input formaction="http://localhost:8080/showall" formmethod="get" type="submit" value="Show All">
+    <input formaction="http://localhost:8080/update" formmethod="post" type="submit" value="Update">
+    <input formaction="http://localhost:8080/delete" formmethod="post" type="submit" value="Delete">
+  </form>
 
 </body>
 </html>

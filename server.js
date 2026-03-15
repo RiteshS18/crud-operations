@@ -26,63 +26,138 @@ const studentSchema = new mongoose.Schema({
 
 const Student = mongoose.model("Student", studentSchema)
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
 
-app.post("/students", async (req, res) => {
+function renderResultPage(message, students = []) {
+  const rows = students.length
+    ? students.map(s =>
+      `<tr><td>${escapeHtml(s.rno)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.age)}</td><td>${escapeHtml(s.gpa)}</td></tr>`
+    ).join("")
+    : `<tr><td colspan="4">No records</td></tr>`
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <title>MongoDB Data</title>
+</head>
+<body>
+  <h3>${escapeHtml(message)}</h3>
+  <table border="1" cellpadding="5">
+    <thead>
+      <tr>
+        <th>Roll No</th>
+        <th>Name</th>
+        <th>Age</th>
+        <th>GPA</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+    </tbody>
+  </table>
+  <br>
+  <a href="/">Back</a>
+</body>
+</html>`
+}
+
+app.post("/save", async (req, res) => {
   try {
     const { rno, name, age, gpa } = req.body
-    const student = new Student({ rno, name, age, gpa })
+    if (!rno || !name || !age || !gpa) {
+      return res.send(renderResultPage("Please fill all fields"))
+    }
+
+    const student = new Student({
+      rno: Number(rno),
+      name,
+      age: Number(age),
+      gpa: Number(gpa)
+    })
     await student.save()
-    res.json({ success: true, message: "Student added successfully!", student })
+    res.send(renderResultPage("Student added successfully!", [student]))
   } catch (err) {
-    res.status(400).json({ success: false, message: err.message })
+    res.send(renderResultPage(err.message))
   }
 })
 
-app.get("/students", async (req, res) => {
+app.get("/show", async (req, res) => {
+  try {
+    const { rno } = req.query
+    if (!rno) {
+      return res.send(renderResultPage("Enter Roll Number to show"))
+    }
+
+    const student = await Student.findOne({ rno: Number(rno) })
+    if (!student) {
+      return res.send(renderResultPage("Student not found"))
+    }
+
+    res.send(renderResultPage("Student found", [student]))
+  } catch (err) {
+    res.send(renderResultPage(err.message))
+  }
+})
+
+app.get("/showall", async (req, res) => {
   try {
     const students = await Student.find().sort({ rno: 1 })
-    res.json({ success: true, students })
+    res.send(renderResultPage("All Students", students))
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message })
+    res.send(renderResultPage(err.message))
   }
 })
 
-app.get("/students/:rno", async (req, res) => {
+app.post("/update", async (req, res) => {
   try {
-    const student = await Student.findOne({ rno: req.params.rno })
-    if (!student) return res.status(404).json({ success: false, message: "Student not found" })
-    res.json({ success: true, student })
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message })
-  }
-})
+    const { rno, name, age, gpa } = req.body
+    if (!rno || !name || !age || !gpa) {
+      return res.send(renderResultPage("Please fill all fields for update"))
+    }
 
-
-app.put("/students/:rno", async (req, res) => {
-  try {
-    const { name, age, gpa } = req.body
     const student = await Student.findOneAndUpdate(
-      { rno: req.params.rno },
-      { name, age, gpa },
+      { rno: Number(rno) },
+      { name, age: Number(age), gpa: Number(gpa) },
       { new: true }
     )
-    if (!student) return res.status(404).json({ success: false, message: "Student not found" })
-    res.json({ success: true, message: "Student updated successfully!", student })
+
+    if (!student) {
+      return res.send(renderResultPage("Student not found"))
+    }
+
+    res.send(renderResultPage("Student updated successfully!", [student]))
   } catch (err) {
-    res.status(400).json({ success: false, message: err.message })
+    res.send(renderResultPage(err.message))
   }
 })
 
-
-app.delete("/students/:rno", async (req, res) => {
+app.post("/delete", async (req, res) => {
   try {
-    const student = await Student.findOneAndDelete({ rno: req.params.rno })
-    if (!student) return res.status(404).json({ success: false, message: "Student not found" })
-    res.json({ success: true, message: "Student deleted successfully!" })
+    const { rno } = req.body
+    if (!rno) {
+      return res.send(renderResultPage("Enter Roll Number to delete"))
+    }
+
+    const student = await Student.findOneAndDelete({ rno: Number(rno) })
+    if (!student) {
+      return res.send(renderResultPage("Student not found"))
+    }
+
+    res.send(renderResultPage("Student deleted successfully!", [student]))
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message })
+    res.send(renderResultPage(err.message))
   }
 })
+
+
+
 
 
 app.listen(8080, () => console.log("Server running at http://localhost:8080"))
